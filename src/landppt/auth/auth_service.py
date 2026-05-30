@@ -209,7 +209,7 @@ def init_default_admin(db: Session) -> None:
     if user_count == 0:
         # Create default admin user
         default_username = "admin"
-        default_password = "admin123"
+        default_password = secrets.token_urlsafe(16)
         
         try:
             auth_service.create_user(
@@ -218,17 +218,20 @@ def init_default_admin(db: Session) -> None:
                 password=default_password,
                 is_admin=True
             )
-            print(f"默认管理员账户已创建: {default_username} / {default_password}")
-            print("请及时修改默认密码！")
+            print(f"默认管理员账户已创建: {default_username}")
+            print(f"初始密码: {default_password}")
+            print("请立即登录后修改默认密码！")
         except Exception as e:
             print(f"创建默认管理员账户失败: {e}")
 
 
 def hash_password(password: str) -> str:
-    """Hash password using SHA256"""
-    return hashlib.sha256(password.encode()).hexdigest()
+    """Hash password using bcrypt via passlib"""
+    from ..database.models import _pwd_context
+    return _pwd_context.hash(password)
 
 
 def verify_password(password: str, hashed: str) -> bool:
     """Verify password against hash"""
-    return hash_password(password) == hashed
+    from ..database.models import _pwd_context
+    return _pwd_context.verify(password, hashed)

@@ -540,14 +540,14 @@ class AppConfig(BaseSettings):
     # Server Configuration
     host: str = Field(default="0.0.0.0", env="HOST")
     port: int = Field(default=8000, env="PORT")
-    debug: bool = Field(default=True, env="DEBUG")
-    reload: bool = Field(default=True, env="RELOAD")
+    debug: bool = Field(default=False, env="DEBUG")
+    reload: bool = Field(default=False, env="RELOAD")
     
     # Database Configuration (for future use)
     database_url: str = Field(default="sqlite:///./landppt.db", env="DATABASE_URL")
     
     # Security Configuration
-    secret_key: str = Field(default="your-secret-key-here", env="SECRET_KEY")
+    secret_key: str = Field(default_factory=lambda: __import__("secrets").token_urlsafe(32), env="SECRET_KEY")
     access_token_expire_minutes: int = Field(default=30, env="ACCESS_TOKEN_EXPIRE_MINUTES")
     
     # File Upload Configuration

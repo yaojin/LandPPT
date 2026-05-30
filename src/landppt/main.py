@@ -13,6 +13,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
+from .core.config import app_config
+
 from .api.config_api import router as config_router
 from .api.database_api import router as database_router
 from .api.global_master_template_api import router as template_api_router
@@ -86,16 +88,23 @@ app = FastAPI(
     title="LandPPT API",
     description="AI-powered PPT generation platform with OpenAI-compatible API",
     version="0.1.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url="/docs" if app_config.debug else None,
+    redoc_url="/redoc" if app_config.debug else None,
     lifespan=lifespan,
 )
 
 # Add CORS middleware
+_cors_origins_env = os.environ.get("CORS_ALLOWED_ORIGINS", "")
+_cors_origins = [
+    origin.strip()
+    for origin in _cors_origins_env.split(",")
+    if origin.strip()
+] if _cors_origins_env else []
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, specify actual origins
-    allow_credentials=True,
+    allow_origins=_cors_origins or (["*"] if app_config.debug else []),
+    allow_credentials=bool(_cors_origins),
     allow_methods=["*"],
     allow_headers=["*"],
 )
