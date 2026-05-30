@@ -5,6 +5,10 @@ SQLAlchemy database models for LandPPT
 import time
 import hashlib
 from typing import Dict, Any, List, Optional
+
+from passlib.context import CryptContext
+
+_pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 from sqlalchemy import Column, Integer, String, Text, Float, Boolean, ForeignKey, JSON, DateTime
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from sqlalchemy.ext.declarative import declarative_base
@@ -19,7 +23,7 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     username: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     email: Mapped[Optional[str]] = mapped_column(String(100), unique=True, index=True, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -27,12 +31,12 @@ class User(Base):
     last_login: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
 
     def set_password(self, password: str):
-        """Set password hash"""
-        self.password_hash = hashlib.sha256(password.encode()).hexdigest()
+        """Set password hash using bcrypt"""
+        self.password_hash = _pwd_context.hash(password)
 
     def check_password(self, password: str) -> bool:
         """Check if password is correct"""
-        return self.password_hash == hashlib.sha256(password.encode()).hexdigest()
+        return _pwd_context.verify(password, self.password_hash)
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""

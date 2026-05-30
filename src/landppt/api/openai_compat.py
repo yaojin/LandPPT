@@ -2,7 +2,7 @@
 OpenAI-compatible API endpoints
 """
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 import json
 import asyncio
@@ -13,6 +13,8 @@ from .models import (
     CompletionRequest, CompletionResponse, CompletionChoice,
     ChatMessage, Usage
 )
+from ..auth.middleware import get_current_user_required
+from ..database.models import User
 from ..services.ai_service import AIService
 from ..core.config import ai_config
 
@@ -20,7 +22,10 @@ router = APIRouter()
 ai_service = AIService()
 
 @router.post("/chat/completions", response_model=ChatCompletionResponse)
-async def create_chat_completion(request: ChatCompletionRequest):
+async def create_chat_completion(
+    request: ChatCompletionRequest,
+    _user: User = Depends(get_current_user_required)
+):
     """
     Create a chat completion (OpenAI compatible)
     """
@@ -59,7 +64,10 @@ async def create_chat_completion(request: ChatCompletionRequest):
         raise HTTPException(status_code=500, detail=f"Error generating completion: {str(e)}")
 
 @router.post("/completions", response_model=CompletionResponse)
-async def create_completion(request: CompletionRequest):
+async def create_completion(
+    request: CompletionRequest,
+    _user: User = Depends(get_current_user_required)
+):
     """
     Create a text completion (OpenAI compatible)
     """
@@ -97,7 +105,9 @@ async def create_completion(request: CompletionRequest):
         raise HTTPException(status_code=500, detail=f"Error generating completion: {str(e)}")
 
 @router.get("/models")
-async def list_models():
+async def list_models(
+    _user: User = Depends(get_current_user_required)
+):
     """
     List available models (OpenAI compatible)
     """

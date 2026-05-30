@@ -10,6 +10,7 @@ import logging
 
 from .auth_service import get_auth_service, AuthService
 from .middleware import get_current_user_optional, get_current_user_required, get_current_user
+from ..core.config import app_config
 from ..database.database import get_db
 from ..database.models import User
 
@@ -76,7 +77,7 @@ async def login(
             value=session_id,
             max_age=cookie_max_age,
             httponly=True,
-            secure=False,  # Set to True in production with HTTPS
+            secure=not app_config.debug,
             samesite="lax"
         )
         

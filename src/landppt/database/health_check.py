@@ -13,6 +13,10 @@ from .models import Project, TodoBoard, TodoStage, ProjectVersion, SlideData
 
 logger = logging.getLogger(__name__)
 
+_ALLOWED_TABLES = frozenset({
+    "projects", "todo_boards", "todo_stages", "project_versions", "slide_data",
+})
+
 
 class DatabaseHealthChecker:
     """Database health check and diagnostics"""
@@ -83,6 +87,9 @@ class DatabaseHealthChecker:
             missing_tables = []
             
             for table in tables:
+                if table not in _ALLOWED_TABLES:
+                    missing_tables.append(table)
+                    continue
                 try:
                     result = await session.execute(text(f"SELECT COUNT(*) FROM {table}"))
                     count = result.scalar()
@@ -233,6 +240,8 @@ class DatabaseHealthChecker:
             tables = ["projects", "todo_boards", "todo_stages", "project_versions", "slide_data"]
             
             for table in tables:
+                if table not in _ALLOWED_TABLES:
+                    continue
                 result = await session.execute(text(f"SELECT COUNT(*) FROM {table}"))
                 row_count = result.scalar()
                 storage_info[table] = {"row_count": row_count}

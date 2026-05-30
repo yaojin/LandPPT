@@ -12,6 +12,8 @@ from .models import (
     GlobalMasterTemplateDetailResponse, GlobalMasterTemplateGenerateRequest,
     TemplateSelectionRequest, TemplateSelectionResponse
 )
+from ..auth.middleware import get_current_user_required
+from ..database.models import User
 from ..services.global_master_template_service import GlobalMasterTemplateService
 
 logger = logging.getLogger(__name__)
@@ -24,7 +26,10 @@ template_service = GlobalMasterTemplateService()
 
 
 @router.post("/", response_model=GlobalMasterTemplateResponse)
-async def create_template(template_data: GlobalMasterTemplateCreate):
+async def create_template(
+    template_data: GlobalMasterTemplateCreate,
+    _user: User = Depends(get_current_user_required)
+):
     """Create a new global master template"""
     try:
         result = await template_service.create_template(template_data.model_dump())
@@ -66,7 +71,11 @@ async def get_all_templates(
 
 
 @router.put("/{template_id}", response_model=dict)
-async def update_template(template_id: int, update_data: GlobalMasterTemplateUpdate):
+async def update_template(
+    template_id: int,
+    update_data: GlobalMasterTemplateUpdate,
+    _user: User = Depends(get_current_user_required)
+):
     """Update a global master template"""
     try:
         # Filter out None values
@@ -90,7 +99,10 @@ async def update_template(template_id: int, update_data: GlobalMasterTemplateUpd
 
 
 @router.delete("/{template_id}", response_model=dict)
-async def delete_template(template_id: int):
+async def delete_template(
+    template_id: int,
+    _user: User = Depends(get_current_user_required)
+):
     """Delete a global master template"""
     try:
         success = await template_service.delete_template(template_id)
@@ -108,7 +120,10 @@ async def delete_template(template_id: int):
 
 
 @router.post("/{template_id}/set-default", response_model=dict)
-async def set_default_template(template_id: int):
+async def set_default_template(
+    template_id: int,
+    _user: User = Depends(get_current_user_required)
+):
     """Set a template as the default template"""
     try:
         success = await template_service.set_default_template(template_id)
@@ -154,7 +169,10 @@ async def get_template_by_id(template_id: int):
 
 
 @router.post("/generate")
-async def generate_template_with_ai(request: GlobalMasterTemplateGenerateRequest):
+async def generate_template_with_ai(
+    request: GlobalMasterTemplateGenerateRequest,
+    _user: User = Depends(get_current_user_required)
+):
     """Generate a new template using AI (does not save to database)"""
     try:
         # 准备参考图片数据
@@ -189,7 +207,10 @@ async def generate_template_with_ai(request: GlobalMasterTemplateGenerateRequest
 
 
 @router.post("/save-generated", response_model=GlobalMasterTemplateResponse)
-async def save_generated_template(request: dict):
+async def save_generated_template(
+    request: dict,
+    _user: User = Depends(get_current_user_required)
+):
     """Save a generated template after user confirmation"""
     try:
         # Extract template data from request
@@ -216,7 +237,10 @@ async def save_generated_template(request: dict):
 
 
 @router.post("/adjust-template")
-async def adjust_template(request: dict):
+async def adjust_template(
+    request: dict,
+    _user: User = Depends(get_current_user_required)
+):
     """Adjust a generated template based on user feedback"""
     from fastapi.responses import StreamingResponse
     import json
@@ -255,7 +279,10 @@ async def adjust_template(request: dict):
 
 
 @router.post("/select", response_model=TemplateSelectionResponse)
-async def select_template_for_project(request: TemplateSelectionRequest):
+async def select_template_for_project(
+    request: TemplateSelectionRequest,
+    _user: User = Depends(get_current_user_required)
+):
     """Select a template for PPT generation"""
     try:
         if request.selected_template_id:
@@ -294,7 +321,11 @@ async def select_template_for_project(request: TemplateSelectionRequest):
 
 
 @router.post("/{template_id}/duplicate", response_model=GlobalMasterTemplateResponse)
-async def duplicate_template(template_id: int, new_name: str = Query(..., description="New template name")):
+async def duplicate_template(
+    template_id: int,
+    new_name: str = Query(..., description="New template name"),
+    _user: User = Depends(get_current_user_required)
+):
     """Duplicate an existing template"""
     try:
         # Get the original template
@@ -345,7 +376,10 @@ async def get_template_preview(template_id: int):
 
 # Add increment usage endpoint for internal use
 @router.post("/{template_id}/increment-usage", response_model=dict)
-async def increment_template_usage(template_id: int):
+async def increment_template_usage(
+    template_id: int,
+    _user: User = Depends(get_current_user_required)
+):
     """Increment template usage count (internal use)"""
     try:
         success = await template_service.increment_template_usage(template_id)
